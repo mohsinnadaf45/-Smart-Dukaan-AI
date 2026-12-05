@@ -1,0 +1,30 @@
+:root {
+  --sd-brand: #059669;
+  --sd-brand-dark: #047857;
+  --sd-surface: #ffffff;
+  --sd-bg: #f8fafc;
+  --sd-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@keyframes scanner-beam {
+  0% {
+    transform: translateY(8px);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(156px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(8px);
+    opacity: 0.4;
+  }
+}
+
+.scanner-beam {
+  animation: scanner-beam 2.2s ease-in-out infinite;
+}
+
+.pb-safe {
+  padding-bottom: calc(4.75rem + var(--sd-safe-bottom));
+}

@@ -12,8 +12,10 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
-db_url = settings.DATABASE_URL
-if db_url.startswith("postgresql://"):
+db_url = (settings.DATABASE_URL or "").strip() or "sqlite:///./smart_dukaan.db"
+if db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif db_url.startswith("postgresql://"):
     db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 config.set_main_option("sqlalchemy.url", db_url)
 

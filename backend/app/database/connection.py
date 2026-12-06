@@ -5,10 +5,15 @@ from app.core.config import get_settings
 
 
 def _normalize_database_url(url: str) -> str:
-    """Ensure SQLAlchemy uses psycopg3 driver when postgresql:// is provided."""
-    if url.startswith("postgresql://"):
-        return url.replace("postgresql://", "postgresql+psycopg://", 1)
-    return url
+    """Ensure SQLAlchemy uses a valid URL and psycopg3 driver for PostgreSQL."""
+    cleaned = (url or "").strip()
+    if not cleaned:
+        return "sqlite:///./smart_dukaan.db"
+    if cleaned.startswith("postgres://"):
+        return cleaned.replace("postgres://", "postgresql+psycopg://", 1)
+    if cleaned.startswith("postgresql://"):
+        return cleaned.replace("postgresql://", "postgresql+psycopg://", 1)
+    return cleaned
 
 
 settings = get_settings()

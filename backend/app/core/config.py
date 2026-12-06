@@ -26,8 +26,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> List[str]:
+        configured = [
+            item.strip().rstrip("/")
+            for item in (self.FRONTEND_URL or "").split(",")
+            if item.strip()
+        ]
         origins = [
-            self.FRONTEND_URL,
+            *configured,
             "http://localhost:5173",
             "http://127.0.0.1:5173",
         ]

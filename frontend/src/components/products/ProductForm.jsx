@@ -25,6 +25,10 @@ export default function ProductForm({
       initialValues.selling_price !== undefined ? String(initialValues.selling_price) : '',
     stock_quantity:
       initialValues.stock_quantity !== undefined ? String(initialValues.stock_quantity) : '0',
+    low_stock_threshold:
+      initialValues.low_stock_threshold !== undefined
+        ? String(initialValues.low_stock_threshold)
+        : '5',
     image_url: initialValues.image_url || '',
   });
 
@@ -72,6 +76,8 @@ export default function ProductForm({
         mrp: Number(values.mrp),
         selling_price: Number(values.selling_price),
         stock_quantity: values.stock_quantity ? Number(values.stock_quantity) : 0,
+        low_stock_threshold:
+          values.low_stock_threshold !== '' ? Number(values.low_stock_threshold) : 5,
         image_url: values.image_url.trim() || null,
       });
     } catch (err) {
@@ -294,10 +300,10 @@ export default function ProductForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="prod-stock" className="mb-1 block text-xs font-semibold text-slate-700">
-              Stock Quantity
+              {values.is_loose ? 'Stock Quantity (kg)' : 'Stock Quantity (pcs)'}
             </label>
             <input
               id="prod-stock"
@@ -311,6 +317,21 @@ export default function ProductForm({
             {errors.stock_quantity && (
               <p className="mt-1 text-xs font-medium text-rose-600">{errors.stock_quantity}</p>
             )}
+          </div>
+
+          <div>
+            <label htmlFor="prod-threshold" className="mb-1 block text-xs font-semibold text-slate-700">
+              Low Stock Alert At
+            </label>
+            <input
+              id="prod-threshold"
+              type="number"
+              min="0"
+              step="1"
+              value={values.low_stock_threshold}
+              onChange={handleChange('low_stock_threshold')}
+              className="input-field"
+            />
           </div>
 
           <div>

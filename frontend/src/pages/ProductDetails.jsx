@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Barcode, Edit3, History, Package, Trash2 } from 'lucide-react';
+import { Barcode, Edit3, History, Trash2 } from 'lucide-react';
 import Header from '../components/common/Header';
 import BottomNavigation from '../components/common/BottomNavigation';
 import LoadingSpinner from '../components/common/LoadingSpinner';
@@ -8,6 +8,8 @@ import ErrorMessage from '../components/common/ErrorMessage';
 import PriceDisplay from '../components/prices/PriceDisplay';
 import PriceEditor from '../components/prices/PriceEditor';
 import LooseWeightCalculator from '../components/prices/LooseWeightCalculator';
+import StockBadge from '../components/products/StockBadge';
+import StockEditor from '../components/products/StockEditor';
 import { productService } from '../services/productService';
 import { priceService } from '../services/priceService';
 import { useAppContext } from '../context/AppContext';
@@ -19,18 +21,24 @@ export default function ProductDetails() {
   const { refreshCatalog } = useAppContext();
 
   const [product, setProduct] = useState(null);
+  const [stockHistory, setStockHistory] = useState([]);
   const [meta, setMeta] = useState({ isCached: false, syncedAt: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [savingPrice, setSavingPrice] = useState(false);
+  const [savingStock, setSavingStock] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
 
   const loadProduct = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await productService.getProductById(id);
+      const [res, stockHistRes] = await Promise.all([
+        productService.getProductById(id),
+        productService.getProductStockHistory(id),
+      ]);
       setProduct(res.product);
+      setStockHistory(stockHistRes.history || []);
       setMeta({ isCached: Boolean(res.isCached), syncedAt: res.syncedAt });
     } catch (err) {
       setError(err.message || 'Unable to load product details.');
@@ -60,6 +68,29 @@ export default function ProductDetails() {
       return res;
     } finally {
       setSavingPrice(false);
+    }
+  };
+
+  const handleSaveStock = async (newStockQty, reason) => {
+    setSavingStock(true);
+    try {
+      const res = await productService.updateStock(
+        product.id,
+        newStockQty,
+        product.low_stock_threshold,
+        reason
+      );
+      setProduct((prev) => ({
+        ...prev,
+        stock_quantity: newStockQty,
+        updated_at: res.changed_at || new Date().toISOString(),
+      }));
+      const histRes = await productService.getProductStockHistory(product.id);
+      setStockHistory(histRes.history || []);
+      await refreshCatalog();
+      return res;
+    } finally {
+      setSavingStock(false);
     }
   };
 
@@ -125,17 +156,14 @@ export default function ProductDetails() {
                   {product.name}
                 </h2>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                   {product.barcode && (
                     <span className="inline-flex items-center gap-1 font-mono">
                       <Barcode className="h-3.5 w-3.5" />
                       {product.barcode}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1">
-                    <Package className="h-3.5 w-3.5" />
-                    Stock: <strong>{product.stock_quantity ?? 0}</strong>
-                  </span>
+                  <StockBadge product={product} />
                 </div>
               </div>
             </section>
@@ -155,6 +183,14 @@ export default function ProductDetails() {
               product={product}
               onSavePrice={handleSavePrice}
               saving={savingPrice}
+            />
+
+            {/* Stock Availability & Update History */}
+            <StockEditor
+              product={product}
+              stockHistory={stockHistory}
+              onSaveStock={handleSaveStock}
+              saving={savingStock}
             />
 
             {/* Secondary Actions */}

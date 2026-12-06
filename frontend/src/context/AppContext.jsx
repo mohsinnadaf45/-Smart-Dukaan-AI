@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getLastSyncTime, getPendingPriceUpdates } from '../services/api';
 import { priceService } from '../services/priceService';
 import { productService } from '../services/productService';
@@ -10,6 +10,7 @@ const AppContext = createContext(null);
 export function AppProvider({ children }) {
   const [products, setProducts] = useState([]);
   const [recentScans, setRecentScans] = useState([]);
+  const [stockHistory, setStockHistory] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [isCached, setIsCached] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
@@ -20,15 +21,17 @@ export function AppProvider({ children }) {
   const refreshCatalog = useCallback(async () => {
     setLoadingProducts(true);
     try {
-      const [prodRes, scanRes] = await Promise.all([
+      const [prodRes, scanRes, stockRes] = await Promise.all([
         productService.getProducts(),
         historyService.getScanHistory(),
+        historyService.getStockHistory(),
       ]);
       setProducts(prodRes.products.filter((p) => p.is_active !== false));
       setIsCached(Boolean(prodRes.isCached));
       setIsDemo(Boolean(prodRes.isDemo));
       setLastSyncedAt(prodRes.syncedAt || getLastSyncTime());
       setRecentScans(scanRes.scans || []);
+      setStockHistory(stockRes.history || []);
       setPendingCount(getPendingPriceUpdates().length);
     } catch {
       // Errors are surfaced on individual views when needed
@@ -53,9 +56,27 @@ export function AppProvider({ children }) {
     refreshCatalog();
   }, [refreshCatalog]);
 
+  const outOfStockProducts = useMemo(
+    () => products.filter((p) => Number(p.stock_quantity ?? 0) <= 0),
+    [products]
+  );
+
+  const lowStockProducts = useMemo(
+    () =>
+      products.filter((p) => {
+        const qty = Number(p.stock_quantity ?? 0);
+        const threshold = Number(p.low_stock_threshold ?? 5);
+        return qty > 0 && qty <= threshold;
+      }),
+    [products]
+  );
+
   const value = {
     products,
     recentScans,
+    stockHistory,
+    outOfStockProducts,
+    lowStockProducts,
     loadingProducts,
     isOnline,
     isCached,

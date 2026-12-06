@@ -3,6 +3,7 @@ import {
   API_BASE_URL,
   DEMO_SEED_PRICE_HISTORY,
   DEMO_SEED_PRODUCTS,
+  DEMO_SEED_STOCK_HISTORY,
   ENABLE_DEMO_FALLBACK,
   STORAGE_KEYS,
 } from '../utils/constants';
@@ -71,6 +72,7 @@ export function ensureLocalFallbackStore() {
     products = DEMO_SEED_PRODUCTS;
     writeStorage(STORAGE_KEYS.PRODUCTS_CACHE, products);
     writeStorage(STORAGE_KEYS.PRICE_HISTORY_CACHE, DEMO_SEED_PRICE_HISTORY);
+    writeStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, DEMO_SEED_STOCK_HISTORY);
     writeStorage(STORAGE_KEYS.USING_DEMO_DATA, true);
     if (!getLastSyncTime()) {
       setLastSyncTime();

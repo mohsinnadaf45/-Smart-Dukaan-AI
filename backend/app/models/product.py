@@ -32,6 +32,7 @@ class Product(Base):
     mrp: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     selling_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     stock_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    low_stock_threshold: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
 
     image_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -58,6 +59,12 @@ class Product(Base):
     scan_history: Mapped[List["ScanHistory"]] = relationship(
         "ScanHistory",
         back_populates="product",
+    )
+    stock_history: Mapped[List["StockHistory"]] = relationship(
+        "StockHistory",
+        back_populates="product",
+        cascade="all, delete-orphan",
+        order_by="desc(StockHistory.changed_at)",
     )
 
     @property

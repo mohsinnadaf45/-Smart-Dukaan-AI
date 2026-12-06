@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
+  ArrowRight,
   Camera,
   Clock,
   Package,
+  PackageX,
   PlusCircle,
   Scale,
   ScanBarcode,
@@ -22,6 +25,9 @@ export default function Dashboard() {
   const {
     products,
     recentScans,
+    stockHistory,
+    outOfStockProducts,
+    lowStockProducts,
     loadingProducts,
     isCached,
     isDemo,
@@ -167,6 +173,103 @@ export default function Dashboard() {
             </div>
           </Link>
         </section>
+
+        {/* Stock Ended & Low Stock Alerts */}
+        {(outOfStockProducts.length > 0 || lowStockProducts.length > 0) && (
+          <section className="card space-y-3 border-rose-200 bg-rose-50/50">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {outOfStockProducts.length > 0 ? (
+                  <PackageX className="h-5 w-5 text-rose-600" />
+                ) : (
+                  <AlertTriangle className="h-5 w-5 text-amber-600" />
+                )}
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    Stock Alerts
+                  </h3>
+                  <p className="text-xs text-slate-600">
+                    {outOfStockProducts.length} stock ended • {lowStockProducts.length} low stock
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/products?stock=alerts"
+                className="text-xs font-bold text-rose-700 hover:underline"
+              >
+                View All
+              </Link>
+            </div>
+
+            <div className="space-y-1.5">
+              {[...outOfStockProducts, ...lowStockProducts].slice(0, 4).map((item) => {
+                const qty = Number(item.stock_quantity ?? 0);
+                const unit = item.is_loose ? item.base_unit || 'kg' : 'pcs';
+                return (
+                  <Link
+                    key={item.id}
+                    to={`/products/${item.id}`}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs shadow-sm transition hover:bg-slate-50"
+                  >
+                    <span className="truncate font-bold text-slate-900">
+                      {item.name} ({item.package_size})
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 font-bold ${
+                        qty <= 0
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {qty <= 0 ? 'Stock Ended' : `${qty} ${unit} left`}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Recent Stock Updates */}
+        {stockHistory.length > 0 && (
+          <section className="space-y-2.5">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+              Recent Stock Updates
+            </h3>
+            <div className="card divide-y divide-slate-100 p-0">
+              {stockHistory.slice(0, 4).map((entry) => {
+                const unit = entry.base_unit === 'kg' ? 'kg' : 'pcs';
+                return (
+                  <Link
+                    key={entry.id}
+                    to={`/products/${entry.product_id}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-slate-50"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900">
+                        {entry.product_name || 'Product'}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {entry.reason || 'Updated'} • {formatTimestamp(entry.changed_at)}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        entry.new_stock === 0
+                          ? 'bg-rose-50 text-rose-700'
+                          : entry.new_stock > entry.old_stock
+                          ? 'bg-brand-50 text-brand-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {entry.old_stock} <ArrowRight className="h-3 w-3" /> {entry.new_stock} {unit}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Recent Scans (if any) */}
         {recentScans.length > 0 && (

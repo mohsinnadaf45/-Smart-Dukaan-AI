@@ -26,6 +26,10 @@ def _ensure_loose_product_columns() -> None:
             conn.execute(
                 text("ALTER TABLE products ADD COLUMN base_unit VARCHAR(20) NOT NULL DEFAULT 'piece'")
             )
+        if "low_stock_threshold" not in existing:
+            conn.execute(
+                text("ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 5")
+            )
 
 
 @asynccontextmanager

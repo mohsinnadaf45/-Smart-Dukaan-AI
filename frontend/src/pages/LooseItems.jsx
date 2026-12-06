@@ -5,6 +5,7 @@ import Header from '../components/common/Header';
 import BottomNavigation from '../components/common/BottomNavigation';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ProductSearch from '../components/products/ProductSearch';
+import StockBadge from '../components/products/StockBadge';
 import LooseWeightCalculator from '../components/prices/LooseWeightCalculator';
 import { useAppContext } from '../context/AppContext';
 import { formatPrice, formatPriceCompact, formatWeight } from '../utils/formatPrice';
@@ -139,9 +140,12 @@ export default function LooseItems() {
                         <p className="truncate text-sm font-extrabold text-slate-900">
                           {item.name}
                         </p>
-                        <p className="truncate text-xs text-slate-500">
-                          {item.variant || item.brand}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-xs text-slate-500">
+                            {item.variant || item.brand}
+                          </span>
+                          <StockBadge product={item} compact />
+                        </div>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-base font-extrabold text-brand-700">

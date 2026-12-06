@@ -7,10 +7,12 @@ import {
   formatPrice,
   formatPriceCompact,
   formatWeight,
+  getStockStatus,
 } from '../utils/formatPrice';
 import { validateProduct, validateSellingPriceUpdate } from '../utils/validateProduct';
 import PriceDisplay from '../components/prices/PriceDisplay';
 import LooseWeightCalculator from '../components/prices/LooseWeightCalculator';
+import StockEditor from '../components/products/StockEditor';
 
 describe('Price formatting & validation utilities', () => {
   it('formats INR currency properly', () => {
@@ -110,5 +112,50 @@ describe('Loose weight calculation & LooseWeightCalculator', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /2 kg/i }));
     expect(screen.getByText(/₹280\.00/)).toBeInTheDocument();
+  });
+});
+
+describe('Stock status & StockEditor', () => {
+  it('identifies stock ended, low stock, and in-stock status', () => {
+    expect(getStockStatus({ stock_quantity: 0, low_stock_threshold: 5 }).status).toBe('out');
+    expect(getStockStatus({ stock_quantity: 3, low_stock_threshold: 5 }).status).toBe('low');
+    expect(
+      getStockStatus({ stock_quantity: 20, low_stock_threshold: 5, is_loose: true, base_unit: 'kg' })
+        .label
+    ).toBe('In Stock (20 kg)');
+  });
+
+  it('allows marking stock ended (0) and renders recent stock changes', async () => {
+    let savedArgs = null;
+    render(
+      <StockEditor
+        product={{
+          id: 'p-stock-1',
+          name: 'Toor Dal',
+          is_loose: true,
+          base_unit: 'kg',
+          stock_quantity: 12,
+          low_stock_threshold: 5,
+        }}
+        stockHistory={[
+          {
+            id: 'sh-1',
+            old_stock: 0,
+            new_stock: 12,
+            reason: 'Restocked',
+            changed_at: '2026-12-06T09:00:00.000Z',
+          },
+        ]}
+        onSaveStock={async (qty, reason) => {
+          savedArgs = { qty, reason };
+          return { reason };
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Restocked/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Mark Stock Ended \(0\)/i }));
+    expect(await screen.findByText(/Marked as Stock Ended/i)).toBeInTheDocument();
+    expect(savedArgs).toEqual({ qty: 0, reason: 'Stock ended' });
   });
 });

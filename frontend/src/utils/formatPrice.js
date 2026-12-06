@@ -96,3 +96,38 @@ export function formatWeight(grams) {
   }
   return `${Math.round(g)} g`;
 }
+
+/**
+ * Derive human-readable stock status and quantity label for a product.
+ */
+export function getStockStatus(product) {
+  const qty = Number(product?.stock_quantity ?? 0);
+  const threshold = Number(product?.low_stock_threshold ?? 5);
+  const unit = product?.is_loose ? product?.base_unit || 'kg' : 'pcs';
+
+  if (qty <= 0) {
+    return {
+      status: 'out',
+      label: 'Stock Ended',
+      shortLabel: 'Out of Stock',
+      unit,
+      qty: 0,
+    };
+  }
+  if (qty <= threshold) {
+    return {
+      status: 'low',
+      label: `Low Stock (${qty} ${unit})`,
+      shortLabel: `Low: ${qty} ${unit}`,
+      unit,
+      qty,
+    };
+  }
+  return {
+    status: 'ok',
+    label: `In Stock (${qty} ${unit})`,
+    shortLabel: `${qty} ${unit}`,
+    unit,
+    qty,
+  };
+}

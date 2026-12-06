@@ -145,6 +145,7 @@ export const productService = {
         mrp: Number(payload.mrp),
         selling_price: Number(payload.selling_price),
         stock_quantity: Number(payload.stock_quantity || 0),
+        low_stock_threshold: Number(payload.low_stock_threshold ?? 5),
         image_url: payload.image_url || '/images/placeholder-product.svg',
         is_active: true,
         created_at: now,
@@ -206,8 +207,36 @@ export const productService = {
           payload.stock_quantity !== undefined
             ? Number(payload.stock_quantity)
             : existingProduct.stock_quantity,
+        low_stock_threshold:
+          payload.low_stock_threshold !== undefined
+            ? Number(payload.low_stock_threshold)
+            : existingProduct.low_stock_threshold ?? 5,
         updated_at: new Date().toISOString(),
       };
+
+      // Record stock history if stock changed via edit form
+      if (updated.stock_quantity !== existingProduct.stock_quantity) {
+        const stockHistory = readStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, []);
+        const reason =
+          updated.stock_quantity === 0
+            ? 'Stock ended'
+            : updated.stock_quantity > existingProduct.stock_quantity
+            ? 'Restocked'
+            : 'Stock reduced';
+        writeStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, [
+          {
+            id: `sh-${Date.now()}`,
+            product_id: id,
+            product_name: updated.name,
+            base_unit: updated.base_unit || 'piece',
+            old_stock: existingProduct.stock_quantity,
+            new_stock: updated.stock_quantity,
+            reason,
+            changed_at: updated.updated_at,
+          },
+          ...stockHistory,
+        ]);
+      }
 
       // Preserve price history if selling price changed via edit form
       if (nextSellingPrice !== existingProduct.selling_price) {
@@ -253,6 +282,119 @@ export const productService = {
         localProducts.map((p) => (p.id === id ? { ...p, is_active: false } : p))
       );
       return { success: true, isCached: true };
+    }
+  },
+
+  async updateStock(id, stockQuantity, lowStockThreshold, reason) {
+    const cleanQty = Math.max(0, Math.round(Number(stockQuantity)));
+    try {
+      const response = await apiClient.put(`/products/${id}/stock`, {
+        stock_quantity: cleanQty,
+        ...(lowStockThreshold !== undefined
+          ? { low_stock_threshold: Number(lowStockThreshold) }
+          : {}),
+        ...(reason ? { reason } : {}),
+      });
+      const data = response.data;
+      const existing = readStorage(STORAGE_KEYS.PRODUCTS_CACHE, []);
+      writeStorage(
+        STORAGE_KEYS.PRODUCTS_CACHE,
+        existing.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                stock_quantity: cleanQty,
+                low_stock_threshold:
+                  lowStockThreshold !== undefined
+                    ? Number(lowStockThreshold)
+                    : p.low_stock_threshold,
+                updated_at: data.changed_at || new Date().toISOString(),
+              }
+            : p
+        )
+      );
+      return { ...data, isCached: false };
+    } catch (error) {
+      if (!isBackendUnavailableError(error) || !ENABLE_DEMO_FALLBACK) {
+        throw new Error(extractErrorMessage(error, 'Failed to update stock.'));
+      }
+      const localProducts = ensureLocalFallbackStore();
+      const target = localProducts.find((p) => p.id === id);
+      if (!target) {
+        throw new Error('Product not found in local catalog.');
+      }
+
+      const oldStock = Number(target.stock_quantity ?? 0);
+      const now = new Date().toISOString();
+      const resolvedReason =
+        (reason || '').trim() ||
+        (cleanQty === 0
+          ? 'Stock ended'
+          : cleanQty > oldStock
+          ? 'Restocked'
+          : 'Stock reduced');
+
+      writeStorage(
+        STORAGE_KEYS.PRODUCTS_CACHE,
+        localProducts.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                stock_quantity: cleanQty,
+                low_stock_threshold:
+                  lowStockThreshold !== undefined
+                    ? Number(lowStockThreshold)
+                    : p.low_stock_threshold ?? 5,
+                updated_at: now,
+              }
+            : p
+        )
+      );
+
+      const stockHistory = readStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, []);
+      writeStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, [
+        {
+          id: `sh-${Date.now()}`,
+          product_id: id,
+          product_name: target.name,
+          base_unit: target.base_unit || 'piece',
+          old_stock: oldStock,
+          new_stock: cleanQty,
+          reason: resolvedReason,
+          changed_at: now,
+        },
+        ...stockHistory,
+      ]);
+
+      return {
+        success: true,
+        product_id: id,
+        old_stock: oldStock,
+        stock_quantity: cleanQty,
+        reason: resolvedReason,
+        changed_at: now,
+        isCached: true,
+      };
+    }
+  },
+
+  async getProductStockHistory(id) {
+    try {
+      const response = await apiClient.get(`/products/${id}/stock-history`);
+      return {
+        history: response.data?.history || [],
+        isCached: false,
+      };
+    } catch (error) {
+      if (!isBackendUnavailableError(error)) {
+        throw new Error(extractErrorMessage(error, 'Failed to load stock history.'));
+      }
+      ensureLocalFallbackStore();
+      const all = readStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, []);
+      return {
+        history: all.filter((entry) => entry.product_id === id),
+        isCached: true,
+      };
     }
   },
 };

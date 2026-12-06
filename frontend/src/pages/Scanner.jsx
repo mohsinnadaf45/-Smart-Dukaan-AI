@@ -18,6 +18,7 @@ import CameraCapture from '../components/scanner/CameraCapture';
 import ScannerControls from '../components/scanner/ScannerControls';
 import PriceDisplay from '../components/prices/PriceDisplay';
 import ProductCard from '../components/products/ProductCard';
+import StockBadge from '../components/products/StockBadge';
 import { useScanner } from '../hooks/useScanner';
 import { barcodeService } from '../services/barcodeService';
 import { imageService } from '../services/imageService';
@@ -204,6 +205,7 @@ export default function Scanner() {
                       {matchedResult.product.variant}
                     </span>
                   )}
+                  <StockBadge product={matchedResult.product} compact />
                 </div>
                 <h2 className="mt-1 text-lg font-extrabold text-slate-900">
                   {matchedResult.product.name}

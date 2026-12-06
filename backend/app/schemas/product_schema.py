@@ -20,6 +20,7 @@ class ProductBase(BaseModel):
     mrp: Decimal = Field(..., gt=Decimal("0.00"))
     selling_price: Decimal = Field(..., gt=Decimal("0.00"))
     stock_quantity: int = Field(default=0, ge=0)
+    low_stock_threshold: int = Field(default=5, ge=0)
     image_url: Optional[str] = None
     barcode: Optional[str] = Field(default=None, max_length=128)
     barcode_type: str = Field(default="EAN_13", max_length=40)
@@ -63,6 +64,7 @@ class ProductUpdate(BaseModel):
     mrp: Optional[Decimal] = Field(default=None, gt=Decimal("0.00"))
     selling_price: Optional[Decimal] = Field(default=None, gt=Decimal("0.00"))
     stock_quantity: Optional[int] = Field(default=None, ge=0)
+    low_stock_threshold: Optional[int] = Field(default=None, ge=0)
     image_url: Optional[str] = None
     barcode: Optional[str] = Field(default=None, max_length=128)
     barcode_type: Optional[str] = Field(default=None, max_length=40)
@@ -91,6 +93,7 @@ class ProductResponse(BaseModel):
     mrp: MoneyDecimal
     selling_price: MoneyDecimal
     stock_quantity: int
+    low_stock_threshold: int = 5
     image_url: Optional[str] = None
     barcode: Optional[str] = None
     barcode_type: Optional[str] = None
@@ -107,3 +110,43 @@ class ProductEnvelope(BaseModel):
 class ProductListEnvelope(BaseModel):
     success: bool = True
     products: List[ProductResponse]
+
+
+class StockUpdateRequest(BaseModel):
+    stock_quantity: int = Field(..., ge=0)
+    low_stock_threshold: Optional[int] = Field(default=None, ge=0)
+    reason: Optional[str] = Field(default=None, max_length=120)
+
+
+class StockHistoryEntry(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    product_id: str
+    product_name: Optional[str] = None
+    base_unit: Optional[str] = None
+    old_stock: int
+    new_stock: int
+    reason: Optional[str] = None
+    changed_at: datetime
+
+
+class StockUpdateResponse(BaseModel):
+    success: bool = True
+    product_id: str
+    old_stock: int
+    stock_quantity: int
+    low_stock_threshold: int
+    reason: Optional[str] = None
+    changed_at: datetime
+
+
+class StockHistoryEnvelope(BaseModel):
+    success: bool = True
+    history: List[StockHistoryEntry]
+
+
+class StockAlertsEnvelope(BaseModel):
+    success: bool = True
+    out_of_stock: List[ProductResponse]
+    low_stock: List[ProductResponse]

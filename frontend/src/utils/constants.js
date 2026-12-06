@@ -28,8 +28,9 @@ export const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const STORAGE_KEYS = {
-  PRODUCTS_CACHE: 'sd_products_cache_v2',
+  PRODUCTS_CACHE: 'sd_products_cache_v3',
   PRICE_HISTORY_CACHE: 'sd_price_history_cache_v1',
+  STOCK_HISTORY_CACHE: 'sd_stock_history_cache_v1',
   SCAN_HISTORY_CACHE: 'sd_scan_history_cache_v1',
   LAST_SYNC_AT: 'sd_last_sync_at_v1',
   PENDING_PRICE_UPDATES: 'sd_pending_price_updates_v1',
@@ -142,7 +143,8 @@ export const DEMO_SEED_PRODUCTS = [
     purchase_price: 132.0,
     mrp: 155.0,
     selling_price: 145.0,
-    stock_quantity: 14,
+    stock_quantity: 4,
+    low_stock_threshold: 5,
     image_url: '/images/placeholder-product.svg',
     is_active: true,
     created_at: '2026-11-26T12:00:00.000Z',
@@ -214,7 +216,8 @@ export const DEMO_SEED_PRODUCTS = [
     purchase_price: 108.0,
     mrp: 135.0,
     selling_price: 120.0,
-    stock_quantity: 35,
+    stock_quantity: 3,
+    low_stock_threshold: 5,
     image_url: '/images/placeholder-product.svg',
     is_active: true,
     created_at: '2026-11-27T08:30:00.000Z',
@@ -232,11 +235,35 @@ export const DEMO_SEED_PRODUCTS = [
     purchase_price: 122.0,
     mrp: 150.0,
     selling_price: 136.0,
-    stock_quantity: 30,
+    stock_quantity: 0,
+    low_stock_threshold: 5,
     image_url: '/images/placeholder-product.svg',
     is_active: true,
     created_at: '2026-11-27T08:40:00.000Z',
     updated_at: '2026-12-05T09:00:00.000Z',
+  },
+];
+
+export const DEMO_SEED_STOCK_HISTORY = [
+  {
+    id: 'sh-1',
+    product_id: 'demo-loose-kabuli-chana',
+    product_name: 'Kabuli Chana (Legume)',
+    base_unit: 'kg',
+    old_stock: 6,
+    new_stock: 0,
+    reason: 'Stock ended',
+    changed_at: '2026-12-05T19:30:00.000Z',
+  },
+  {
+    id: 'sh-2',
+    product_id: 'demo-loose-kolam-rice',
+    product_name: 'Wada Kolam Rice',
+    base_unit: 'kg',
+    old_stock: 30,
+    new_stock: 80,
+    reason: 'Restocked',
+    changed_at: '2026-12-05T09:00:00.000Z',
   },
 ];
 

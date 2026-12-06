@@ -9,6 +9,11 @@ from app.schemas.product_schema import (
     ProductListEnvelope,
     ProductResponse,
     ProductUpdate,
+    StockAlertsEnvelope,
+    StockHistoryEnvelope,
+    StockHistoryEntry,
+    StockUpdateRequest,
+    StockUpdateResponse,
 )
 from app.services import product_service
 
@@ -56,6 +61,16 @@ def search_products(
     )
 
 
+@router.get("/stock/alerts", response_model=StockAlertsEnvelope)
+def get_stock_alerts(db: Session = Depends(get_db)):
+    out_of_stock, low_stock = product_service.get_stock_alerts(db)
+    return StockAlertsEnvelope(
+        success=True,
+        out_of_stock=[ProductResponse.model_validate(p) for p in out_of_stock],
+        low_stock=[ProductResponse.model_validate(p) for p in low_stock],
+    )
+
+
 @router.get("/{product_id}", response_model=ProductEnvelope)
 def get_product_details(product_id: str, db: Session = Depends(get_db)):
     product = product_service.get_product_by_id(db, product_id)
@@ -74,6 +89,55 @@ def update_product(
 ):
     product = product_service.update_product(db, product_id, payload)
     return ProductEnvelope(success=True, product=ProductResponse.model_validate(product))
+
+
+@router.put(
+    "/{product_id}/stock",
+    response_model=StockUpdateResponse,
+    dependencies=[Depends(verify_shopkeeper_pin)],
+)
+def update_product_stock(
+    product_id: str,
+    payload: StockUpdateRequest,
+    db: Session = Depends(get_db),
+):
+    product, old_stock, entry = product_service.update_product_stock(
+        db,
+        product_id=product_id,
+        stock_quantity=payload.stock_quantity,
+        low_stock_threshold=payload.low_stock_threshold,
+        reason=payload.reason,
+    )
+    return StockUpdateResponse(
+        success=True,
+        product_id=product.id,
+        old_stock=old_stock,
+        stock_quantity=product.stock_quantity,
+        low_stock_threshold=product.low_stock_threshold,
+        reason=entry.reason,
+        changed_at=entry.changed_at,
+    )
+
+
+@router.get("/{product_id}/stock-history", response_model=StockHistoryEnvelope)
+def get_product_stock_history(product_id: str, db: Session = Depends(get_db)):
+    rows = product_service.get_product_stock_history(db, product_id)
+    return StockHistoryEnvelope(
+        success=True,
+        history=[
+            StockHistoryEntry(
+                id=row.id,
+                product_id=row.product_id,
+                product_name=row.product.name if row.product else None,
+                base_unit=row.product.base_unit if row.product else None,
+                old_stock=row.old_stock,
+                new_stock=row.new_stock,
+                reason=row.reason,
+                changed_at=row.changed_at,
+            )
+            for row in rows
+        ],
+    )
 
 
 @router.delete(

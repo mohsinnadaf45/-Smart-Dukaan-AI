@@ -1,5 +1,6 @@
 import {
   apiClient,
+  ensureLocalFallbackStore,
   extractErrorMessage,
   isBackendUnavailableError,
   readStorage,
@@ -22,6 +23,22 @@ export const historyService = {
       }
       const localScans = readStorage(STORAGE_KEYS.SCAN_HISTORY_CACHE, []);
       return { scans: localScans, isCached: true };
+    }
+  },
+
+  async getStockHistory() {
+    try {
+      const response = await apiClient.get('/history/stock');
+      const history = response.data?.history || [];
+      writeStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, history);
+      return { history, isCached: false };
+    } catch (error) {
+      if (!isBackendUnavailableError(error)) {
+        throw new Error(extractErrorMessage(error, 'Unable to fetch stock history.'));
+      }
+      ensureLocalFallbackStore();
+      const localStock = readStorage(STORAGE_KEYS.STOCK_HISTORY_CACHE, []);
+      return { history: localStock, isCached: true };
     }
   },
 

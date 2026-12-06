@@ -1,12 +1,36 @@
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 from app.models.barcode import Barcode
-from app.models.price_history import PriceHistory
+from app.models.price_history import PriceHistory, StockHistory
 from app.models.product import Product
 from app.schemas.product_schema import ProductCreate, ProductUpdate
+
+
+def _next_stock_timestamp(db: Session, product_id: str) -> datetime:
+    now = datetime.now(timezone.utc)
+    latest = db.execute(
+        select(StockHistory.changed_at)
+        .where(StockHistory.product_id == product_id)
+        .order_by(StockHistory.changed_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if latest is not None:
+        latest_utc = latest.replace(tzinfo=timezone.utc) if latest.tzinfo is None else latest
+        if now <= latest_utc:
+            return latest_utc + timedelta(milliseconds=1)
+    return now
+
+
+def _default_stock_reason(old_stock: int, new_stock: int) -> str:
+    if new_stock == 0:
+        return "Stock ended"
+    if new_stock > old_stock:
+        return "Restocked"
+    return "Stock reduced"
 
 
 def _check_duplicate_barcode(
@@ -37,6 +61,7 @@ def create_product(db: Session, payload: ProductCreate) -> Product:
         mrp=payload.mrp,
         selling_price=payload.selling_price,
         stock_quantity=payload.stock_quantity,
+        low_stock_threshold=payload.low_stock_threshold,
         image_url=payload.image_url,
         is_active=True,
     )
@@ -168,6 +193,9 @@ def update_product(db: Session, product_id: str, payload: ProductUpdate) -> Prod
     selling_price_changed = (
         "selling_price" in update_data and new_selling_price != old_selling_price
     )
+    old_stock = product.stock_quantity
+    new_stock = update_data.get("stock_quantity", old_stock)
+    stock_changed = "stock_quantity" in update_data and new_stock != old_stock
 
     for field, value in update_data.items():
         setattr(product, field, value)
@@ -181,9 +209,70 @@ def update_product(db: Session, product_id: str, payload: ProductUpdate) -> Prod
             )
         )
 
+    if stock_changed:
+        db.add(
+            StockHistory(
+                product_id=product.id,
+                old_stock=old_stock,
+                new_stock=new_stock,
+                reason=_default_stock_reason(old_stock, new_stock),
+                changed_at=_next_stock_timestamp(db, product.id),
+            )
+        )
+
     db.commit()
     db.refresh(product)
     return product
+
+
+def update_product_stock(
+    db: Session,
+    product_id: str,
+    stock_quantity: int,
+    low_stock_threshold: Optional[int] = None,
+    reason: Optional[str] = None,
+) -> Tuple[Product, int, StockHistory]:
+    product = get_product_by_id(db, product_id)
+    old_stock = product.stock_quantity
+    product.stock_quantity = stock_quantity
+    if low_stock_threshold is not None:
+        product.low_stock_threshold = low_stock_threshold
+
+    resolved_reason = (reason or "").strip() or _default_stock_reason(
+        old_stock, stock_quantity
+    )
+    history_entry = StockHistory(
+        product_id=product.id,
+        old_stock=old_stock,
+        new_stock=stock_quantity,
+        reason=resolved_reason,
+        changed_at=_next_stock_timestamp(db, product.id),
+    )
+    db.add(history_entry)
+    db.commit()
+    db.refresh(product)
+    db.refresh(history_entry)
+    return product, old_stock, history_entry
+
+
+def get_stock_alerts(db: Session) -> Tuple[List[Product], List[Product]]:
+    products = list_products(db, include_inactive=False, limit=500)
+    out_of_stock = [p for p in products if p.stock_quantity <= 0]
+    low_stock = [
+        p for p in products if 0 < p.stock_quantity <= (p.low_stock_threshold or 5)
+    ]
+    return out_of_stock, low_stock
+
+
+def get_product_stock_history(db: Session, product_id: str) -> List[StockHistory]:
+    get_product_by_id(db, product_id, include_inactive=True)
+    stmt = (
+        select(StockHistory)
+        .options(selectinload(StockHistory.product))
+        .where(StockHistory.product_id == product_id)
+        .order_by(StockHistory.changed_at.desc())
+    )
+    return list(db.execute(stmt).scalars().all())
 
 
 def deactivate_product(db: Session, product_id: str) -> None:

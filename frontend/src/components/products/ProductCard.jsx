@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Barcode, ChevronRight } from 'lucide-react';
 import { formatPrice, formatPriceCompact } from '../../utils/formatPrice';
+import StockBadge from './StockBadge';
 
 export default function ProductCard({ product, onSelect }) {
   if (!product) return null;
@@ -41,8 +42,9 @@ export default function ProductCard({ product, onSelect }) {
           {product.name}
         </h3>
 
-        <div className="mt-1 flex items-center gap-3 text-xs text-slate-500">
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span>MRP {formatPrice(product.mrp)}</span>
+          <StockBadge product={product} compact />
           {product.barcode && (
             <span className="inline-flex items-center gap-1 truncate font-mono text-[11px]">
               <Barcode className="h-3 w-3" />

@@ -31,6 +31,8 @@ def create_product(db: Session, payload: ProductCreate) -> Product:
         brand=payload.brand,
         package_size=payload.package_size,
         variant=payload.variant,
+        is_loose=payload.is_loose,
+        base_unit=payload.base_unit or ("kg" if payload.is_loose else "piece"),
         purchase_price=payload.purchase_price,
         mrp=payload.mrp,
         selling_price=payload.selling_price,
@@ -57,12 +59,15 @@ def create_product(db: Session, payload: ProductCreate) -> Product:
 def list_products(
     db: Session,
     include_inactive: bool = False,
+    is_loose: Optional[bool] = None,
     skip: int = 0,
     limit: int = 200,
 ) -> List[Product]:
     stmt = select(Product).options(selectinload(Product.barcodes))
     if not include_inactive:
         stmt = stmt.where(Product.is_active.is_(True))
+    if is_loose is not None:
+        stmt = stmt.where(Product.is_loose.is_(is_loose))
     stmt = stmt.order_by(Product.updated_at.desc()).offset(skip).limit(limit)
     return list(db.execute(stmt).scalars().all())
 

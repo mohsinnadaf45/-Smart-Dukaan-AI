@@ -87,3 +87,34 @@ def test_deactivate_product(client):
     list_res = client.get("/api/v1/products")
     assert list_res.status_code == 200
     assert len(list_res.json()["products"]) == 0
+
+
+def test_loose_weight_product_creation_and_filtering(client):
+    client.post("/api/v1/products", json=_sample_product_payload())
+    loose_res = client.post(
+        "/api/v1/products",
+        json={
+            "name": "Wada Kolam Rice",
+            "brand": "Loose",
+            "package_size": "1 kg",
+            "variant": "Old Harvest",
+            "is_loose": True,
+            "base_unit": "kg",
+            "purchase_price": 58.00,
+            "mrp": 75.00,
+            "selling_price": 68.00,
+            "stock_quantity": 50,
+            "barcode": None,
+        },
+    )
+    assert loose_res.status_code == 201
+    loose_prod = loose_res.json()["product"]
+    assert loose_prod["is_loose"] is True
+    assert loose_prod["base_unit"] == "kg"
+    assert loose_prod["selling_price"] == 68.0
+
+    filtered = client.get("/api/v1/products", params={"is_loose": True})
+    assert filtered.status_code == 200
+    items = filtered.json()["products"]
+    assert len(items) == 1
+    assert items[0]["name"] == "Wada Kolam Rice"

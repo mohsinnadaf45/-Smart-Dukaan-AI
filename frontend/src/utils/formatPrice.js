@@ -59,3 +59,40 @@ export function formatRelativeTime(isoString) {
   if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
   return `${Math.floor(diffSeconds / 86400)}d ago`;
 }
+
+/**
+ * Calculate total price in INR for a loose product given its per-kg selling price and weight in grams.
+ */
+export function calculatePriceForWeight(ratePerKg, grams) {
+  const rate = Number(ratePerKg);
+  const weight = Number(grams);
+  if (Number.isNaN(rate) || Number.isNaN(weight) || rate <= 0 || weight <= 0) {
+    return 0;
+  }
+  return Number(((rate * weight) / 1000).toFixed(2));
+}
+
+/**
+ * Calculate weight in grams for a given rupee budget at a saved per-kg rate.
+ */
+export function calculateWeightForBudget(ratePerKg, rupees) {
+  const rate = Number(ratePerKg);
+  const budget = Number(rupees);
+  if (Number.isNaN(rate) || Number.isNaN(budget) || rate <= 0 || budget <= 0) {
+    return 0;
+  }
+  return Math.round((budget / rate) * 1000);
+}
+
+/**
+ * Format grams nicely as g or kg for counter display.
+ */
+export function formatWeight(grams) {
+  const g = Number(grams);
+  if (Number.isNaN(g) || g <= 0) return '0 g';
+  if (g >= 1000) {
+    const kg = g / 1000;
+    return `${Number.isInteger(kg) ? kg : Number(kg.toFixed(3))} kg`;
+  }
+  return `${Math.round(g)} g`;
+}

@@ -11,7 +11,7 @@ export default function Header({ title, showBack = false }) {
   const { isOnline, isCached, isDemo, lastSyncedAt, pendingCount, syncPendingChanges } =
     useAppContext();
 
-  const isRootRoute = ['/', '/scanner', '/products'].includes(location.pathname);
+  const isRootRoute = ['/', '/scanner', '/loose', '/products'].includes(location.pathname);
   const displayBack = showBack || !isRootRoute;
 
   return (

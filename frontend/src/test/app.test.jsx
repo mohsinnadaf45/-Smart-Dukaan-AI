@@ -1,9 +1,16 @@
 import React from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { formatPrice, formatPriceCompact } from '../utils/formatPrice';
+import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  calculatePriceForWeight,
+  calculateWeightForBudget,
+  formatPrice,
+  formatPriceCompact,
+  formatWeight,
+} from '../utils/formatPrice';
 import { validateProduct, validateSellingPriceUpdate } from '../utils/validateProduct';
 import PriceDisplay from '../components/prices/PriceDisplay';
+import LooseWeightCalculator from '../components/prices/LooseWeightCalculator';
 
 describe('Price formatting & validation utilities', () => {
   it('formats INR currency properly', () => {
@@ -69,5 +76,39 @@ describe('PriceDisplay component', () => {
     expect(screen.getByText('₹9.50')).toBeInTheDocument();
     expect(screen.getByText(/₹10\.00/)).toBeInTheDocument();
     expect(screen.getByText(/Cached price shown/i)).toBeInTheDocument();
+  });
+});
+
+describe('Loose weight calculation & LooseWeightCalculator', () => {
+  it('calculates exact price for 250g, 500g, and 2kg and weight for rupee budget', () => {
+    expect(calculatePriceForWeight(80, 250)).toBe(20);
+    expect(calculatePriceForWeight(80, 500)).toBe(40);
+    expect(calculatePriceForWeight(80, 2000)).toBe(160);
+    expect(calculateWeightForBudget(100, 50)).toBe(500);
+    expect(formatWeight(1500)).toBe('1.5 kg');
+    expect(formatWeight(250)).toBe('250 g');
+  });
+
+  it('updates price when worker taps 250 g or 2 kg presets', () => {
+    render(
+      <LooseWeightCalculator
+        product={{
+          id: 'loose-1',
+          name: 'Toor Dal',
+          variant: 'Unpolished',
+          selling_price: 140,
+          base_unit: 'kg',
+        }}
+      />
+    );
+
+    // Default 500g at ₹140/kg = ₹70
+    expect(screen.getByText(/₹70\.00/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /250 g/i }));
+    expect(screen.getByText(/₹35\.00/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /2 kg/i }));
+    expect(screen.getByText(/₹280\.00/)).toBeInTheDocument();
   });
 });

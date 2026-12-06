@@ -24,7 +24,9 @@ export default function PriceDisplay({
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-brand-50">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Saved Shop Price
+          {product.is_loose
+            ? `Saved Loose Rate (per ${product.base_unit || 'kg'})`
+            : 'Saved Shop Price'}
         </span>
 
         {savings > 0 && (

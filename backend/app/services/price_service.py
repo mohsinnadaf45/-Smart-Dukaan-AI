@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import List
 from fastapi import HTTPException, status
@@ -6,6 +7,24 @@ from sqlalchemy.orm import Session
 from app.models.price_history import PriceHistory
 from app.models.product import Product
 from app.services.product_service import get_product_by_id
+
+
+def _next_history_timestamp(db: Session, product_id: str) -> datetime:
+    """Ensure strictly monotonic changed_at timestamps even within sub-millisecond updates."""
+    now = datetime.now(timezone.utc)
+    latest = db.execute(
+        select(PriceHistory.changed_at)
+        .where(PriceHistory.product_id == product_id)
+        .order_by(PriceHistory.changed_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if latest is not None:
+        latest_utc = (
+            latest.replace(tzinfo=timezone.utc) if latest.tzinfo is None else latest
+        )
+        if now <= latest_utc:
+            return latest_utc + timedelta(milliseconds=1)
+    return now
 
 
 def get_product_price(db: Session, product_id: str) -> Product:
@@ -38,6 +57,7 @@ def update_selling_price(
         product_id=product.id,
         old_price=old_price,
         new_price=new_selling_price,
+        changed_at=_next_history_timestamp(db, product.id),
     )
     product.selling_price = new_selling_price
 

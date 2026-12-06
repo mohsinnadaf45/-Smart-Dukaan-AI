@@ -14,6 +14,8 @@ class ProductBase(BaseModel):
     brand: str = Field(..., min_length=1, max_length=120)
     package_size: str = Field(..., min_length=1, max_length=80)
     variant: Optional[str] = Field(default=None, max_length=120)
+    is_loose: bool = Field(default=False)
+    base_unit: str = Field(default="piece", min_length=1, max_length=20)
     purchase_price: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0.00"))
     mrp: Decimal = Field(..., gt=Decimal("0.00"))
     selling_price: Decimal = Field(..., gt=Decimal("0.00"))
@@ -55,6 +57,8 @@ class ProductUpdate(BaseModel):
     brand: Optional[str] = Field(default=None, min_length=1, max_length=120)
     package_size: Optional[str] = Field(default=None, min_length=1, max_length=80)
     variant: Optional[str] = Field(default=None, max_length=120)
+    is_loose: Optional[bool] = None
+    base_unit: Optional[str] = Field(default=None, min_length=1, max_length=20)
     purchase_price: Optional[Decimal] = Field(default=None, ge=Decimal("0.00"))
     mrp: Optional[Decimal] = Field(default=None, gt=Decimal("0.00"))
     selling_price: Optional[Decimal] = Field(default=None, gt=Decimal("0.00"))
@@ -81,6 +85,8 @@ class ProductResponse(BaseModel):
     brand: str
     package_size: str
     variant: Optional[str] = None
+    is_loose: bool = False
+    base_unit: str = "piece"
     purchase_price: MoneyDecimal
     mrp: MoneyDecimal
     selling_price: MoneyDecimal

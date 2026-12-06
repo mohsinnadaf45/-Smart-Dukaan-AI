@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.core.security import verify_shopkeeper_pin
@@ -28,12 +29,13 @@ def create_product(payload: ProductCreate, db: Session = Depends(get_db)):
 @router.get("", response_model=ProductListEnvelope)
 def get_products(
     include_inactive: bool = Query(default=False),
+    is_loose: Optional[bool] = Query(default=None),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
     products = product_service.list_products(
-        db, include_inactive=include_inactive, skip=skip, limit=limit
+        db, include_inactive=include_inactive, is_loose=is_loose, skip=skip, limit=limit
     )
     return ProductListEnvelope(
         success=True,

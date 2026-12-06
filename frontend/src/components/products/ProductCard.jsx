@@ -22,6 +22,11 @@ export default function ProductCard({ product, onSelect }) {
           <span className="text-xs font-bold uppercase tracking-wide text-brand-700">
             {product.brand}
           </span>
+          {product.is_loose && (
+            <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700">
+              Loose / {product.base_unit || 'kg'}
+            </span>
+          )}
           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
             {product.package_size}
           </span>
@@ -50,7 +55,7 @@ export default function ProductCard({ product, onSelect }) {
       <div className="flex shrink-0 items-center gap-1.5 text-right">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            Sell
+            {product.is_loose ? `Per ${product.base_unit || 'kg'}` : 'Sell'}
           </p>
           <p className="text-lg font-extrabold text-brand-700">
             {formatPriceCompact(product.selling_price)}

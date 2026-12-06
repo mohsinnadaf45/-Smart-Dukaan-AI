@@ -23,6 +23,8 @@ class Product(Base):
     brand: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     package_size: Mapped[str] = mapped_column(String(80), nullable=False)
     variant: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    is_loose: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    base_unit: Mapped[str] = mapped_column(String(20), nullable=False, default="piece")
 
     purchase_price: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), nullable=False, default=Decimal("0.00")

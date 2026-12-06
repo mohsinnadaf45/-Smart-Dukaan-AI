@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Barcode, IndianRupee, Save } from 'lucide-react';
+import { AlertTriangle, Barcode, IndianRupee, Package, Save, Scale } from 'lucide-react';
 import { validateProduct } from '../../utils/validateProduct';
 
 export default function ProductForm({
@@ -9,11 +9,14 @@ export default function ProductForm({
   submitLabel = 'Save Product',
   isEditMode = false,
 }) {
+  const initialIsLoose = Boolean(initialValues.is_loose);
   const [values, setValues] = useState({
     name: initialValues.name || '',
     brand: initialValues.brand || '',
-    package_size: initialValues.package_size || '',
+    package_size: initialValues.package_size || (initialIsLoose ? '1 kg' : ''),
     variant: initialValues.variant || '',
+    is_loose: initialIsLoose,
+    base_unit: initialValues.base_unit || (initialIsLoose ? 'kg' : 'piece'),
     barcode: initialValues.barcode || '',
     purchase_price:
       initialValues.purchase_price !== undefined ? String(initialValues.purchase_price) : '',
@@ -27,6 +30,17 @@ export default function ProductForm({
 
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
+
+  const handleSaleTypeChange = (isLooseMode) => {
+    setValues((prev) => ({
+      ...prev,
+      is_loose: isLooseMode,
+      base_unit: isLooseMode ? 'kg' : 'piece',
+      brand: isLooseMode && !prev.brand ? 'Loose Grain' : prev.brand,
+      package_size: isLooseMode ? prev.package_size || '1 kg' : prev.package_size,
+    }));
+    setFormError(null);
+  };
 
   const handleChange = (field) => (e) => {
     const val = e.target.value;
@@ -51,6 +65,8 @@ export default function ProductForm({
         brand: values.brand.trim(),
         package_size: values.package_size.trim(),
         variant: values.variant.trim() || null,
+        is_loose: Boolean(values.is_loose),
+        base_unit: values.is_loose ? values.base_unit || 'kg' : 'piece',
         barcode: values.barcode.trim() || null,
         purchase_price: values.purchase_price ? Number(values.purchase_price) : 0,
         mrp: Number(values.mrp),
@@ -74,6 +90,40 @@ export default function ProductForm({
           <span>{formError}</span>
         </div>
       )}
+
+      <div className="card space-y-4">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+          Sale Type
+        </h2>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleSaleTypeChange(false)}
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs font-bold transition ${
+              !values.is_loose
+                ? 'border-brand-600 bg-brand-50 text-brand-800'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <Package className="h-4 w-4" />
+            <span>Packaged Item</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSaleTypeChange(true)}
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs font-bold transition ${
+              values.is_loose
+                ? 'border-brand-600 bg-brand-50 text-brand-800'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <Scale className="h-4 w-4" />
+            <span>Loose / Weight (kg)</span>
+          </button>
+        </div>
+      </div>
 
       <div className="card space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
@@ -115,14 +165,14 @@ export default function ProductForm({
 
           <div>
             <label htmlFor="prod-size" className="mb-1 block text-xs font-semibold text-slate-700">
-              Package Size / Weight *
+              {values.is_loose ? 'Rate Base Unit *' : 'Package Size / Weight *'}
             </label>
             <input
               id="prod-size"
               type="text"
               value={values.package_size}
               onChange={handleChange('package_size')}
-              placeholder="e.g., 100 g, 1 L"
+              placeholder={values.is_loose ? '1 kg' : 'e.g., 100 g, 1 L'}
               className="input-field"
             />
             {errors.package_size && (
@@ -134,21 +184,21 @@ export default function ProductForm({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="prod-variant" className="mb-1 block text-xs font-semibold text-slate-700">
-              Variant / Flavour (optional)
+              Variant / Variety (optional)
             </label>
             <input
               id="prod-variant"
               type="text"
               value={values.variant}
               onChange={handleChange('variant')}
-              placeholder="e.g., Masala, Gold, Toned"
+              placeholder={values.is_loose ? 'e.g., Old Harvest, Unpolished' : 'e.g., Masala, Gold'}
               className="input-field"
             />
           </div>
 
           <div>
             <label htmlFor="prod-barcode" className="mb-1 block text-xs font-semibold text-slate-700">
-              Barcode Number
+              {values.is_loose ? 'Barcode Number (optional for loose items)' : 'Barcode Number'}
             </label>
             <div className="relative">
               <Barcode className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -171,7 +221,7 @@ export default function ProductForm({
       <div className="card space-y-4">
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
-            Shop Pricing (INR)
+            {values.is_loose ? 'Shop Pricing per kg (INR)' : 'Shop Pricing (INR)'}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
             Purchase price, MRP, and selling price are stored separately. Changing purchase price never auto-changes selling price.

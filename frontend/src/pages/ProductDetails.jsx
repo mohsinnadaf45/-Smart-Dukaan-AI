@@ -7,6 +7,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorMessage from '../components/common/ErrorMessage';
 import PriceDisplay from '../components/prices/PriceDisplay';
 import PriceEditor from '../components/prices/PriceEditor';
+import LooseWeightCalculator from '../components/prices/LooseWeightCalculator';
 import { productService } from '../services/productService';
 import { priceService } from '../services/priceService';
 import { useAppContext } from '../context/AppContext';
@@ -145,6 +146,9 @@ export default function ProductDetails() {
               isCached={meta.isCached}
               syncedAt={meta.syncedAt}
             />
+
+            {/* Loose / Weight Calculator for rice, pulses, grains */}
+            {product.is_loose && <LooseWeightCalculator product={product} />}
 
             {/* Quick Selling Price Editor */}
             <PriceEditor

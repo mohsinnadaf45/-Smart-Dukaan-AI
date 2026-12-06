@@ -5,6 +5,7 @@ import {
   Clock,
   Package,
   PlusCircle,
+  Scale,
   ScanBarcode,
   Search,
   Sparkles,
@@ -114,37 +115,54 @@ export default function Dashboard() {
         </form>
 
         {/* Quick Stats & Shortcuts */}
-        <section className="grid grid-cols-2 gap-3">
+        <section className="grid grid-cols-3 gap-2.5">
+          <Link
+            to="/loose"
+            className="card flex flex-col justify-between gap-2 border-brand-200 bg-brand-50/50 transition hover:border-brand-400"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
+              <Scale className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-extrabold text-slate-900">
+                Loose Items
+              </p>
+              <p className="text-[11px] font-semibold text-brand-800">
+                Rice, Dal (250g, ½kg...)
+              </p>
+            </div>
+          </Link>
+
           <Link
             to="/products"
-            className="card flex items-center gap-3 transition hover:border-brand-300"
+            className="card flex flex-col justify-between gap-2 transition hover:border-brand-300"
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
               <Package className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-2xl font-extrabold text-slate-900">
+              <p className="text-lg font-extrabold leading-tight text-slate-900">
                 {products.length}
               </p>
-              <p className="text-xs font-semibold text-slate-500">
-                Saved Products
+              <p className="text-[11px] font-semibold text-slate-500">
+                All Products
               </p>
             </div>
           </Link>
 
           <Link
             to="/products/add"
-            className="card flex items-center gap-3 transition hover:border-brand-300"
+            className="card flex flex-col justify-between gap-2 transition hover:border-brand-300"
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <PlusCircle className="h-5 w-5" />
             </div>
             <div>
               <p className="text-sm font-extrabold text-slate-900">
-                Add Product
+                Add Item
               </p>
-              <p className="text-xs font-semibold text-slate-500">
-                New item or size
+              <p className="text-[11px] font-semibold text-slate-500">
+                Packet or loose
               </p>
             </div>
           </Link>
